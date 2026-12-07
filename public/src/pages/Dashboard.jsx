@@ -11,8 +11,16 @@ export default function Dashboard() {
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [activeTab, setActiveTab] = useState('ALL');
+  const [activeTab, setActiveTab] = useState(() =>
+    ['APPROVER', 'RECOMMENDER', 'ADMIN'].includes(user?.role) ? 'PENDING' : 'ALL'
+  );
   const [searchTerm, setSearchTerm] = useState('');
+
+  useEffect(() => {
+    if (['APPROVER', 'RECOMMENDER', 'ADMIN'].includes(user?.role)) {
+      setActiveTab('PENDING');
+    }
+  }, [user?.role]);
 
   // Fetch transport requests from backend
   useEffect(() => {

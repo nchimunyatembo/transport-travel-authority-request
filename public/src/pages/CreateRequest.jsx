@@ -21,6 +21,7 @@ export default function CreateRequest({ requestToEdit = null }) {
     destination: requestToEdit?.destination || '',
     departure_date: requestToEdit?.departure_date || '',
     return_date: requestToEdit?.return_date || '',
+    mode_of_transport: requestToEdit?.mode_of_transport || requestToEdit?.vehicle_type || '',
   }));
 
   const [loading, setLoading] = useState(false);
@@ -80,7 +81,8 @@ export default function CreateRequest({ requestToEdit = null }) {
         other_officers: JSON.stringify(otherOfficers),
         purpose: formData.nature_of_duty,
         passenger_count: 1 + otherOfficers.filter(Boolean).length,
-        vehicle_type: 'Not assigned'
+        mode_of_transport: formData.mode_of_transport,
+        vehicle_type: formData.mode_of_transport || 'Not assigned'
       };
       if (signature) fields.applicant_signature = signature;
       Object.entries(fields).forEach(([key, value]) => requestData.append(key, value));
@@ -169,6 +171,24 @@ export default function CreateRequest({ requestToEdit = null }) {
           <div style={styles.formGroup}>
             <label style={styles.label}>Duration of the program(s) *</label>
             <input value={programDuration} readOnly required style={styles.input} />
+          </div>
+
+          <div style={styles.formGroup}>
+            <label style={styles.label}>Mode of Transport *</label>
+            <select
+              name="mode_of_transport"
+              value={formData.mode_of_transport}
+              onChange={handleChange}
+              required
+              style={styles.input}
+            >
+              <option value="">Select mode of transport</option>
+              <option value="Council Vehicle">Council Vehicle</option>
+              <option value="Hired Vehicle">Hired Vehicle</option>
+              <option value="Public Transport">Public Transport</option>
+              <option value="Private Vehicle">Private Vehicle</option>
+              <option value="Other">Other</option>
+            </select>
           </div>
 
           <div style={styles.formGroup}>
