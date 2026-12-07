@@ -44,7 +44,7 @@ router.put(
 
 router.delete(
   '/:id',
-  authorizeRoles('APPLICANT', 'RECOMMENDER', 'ADMIN'),
+  authorizeRoles('APPLICANT', 'RECOMMENDER', 'APPROVER', 'ADMIN'),
   requestController.deleteRequest
 );
 

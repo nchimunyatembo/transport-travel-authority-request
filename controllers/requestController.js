@@ -45,6 +45,7 @@ const formatRequest = (row) => {
     application_type: row.type,
     reference_number: `TR-${row.id}`,
     status: statusToApp[row.status] || row.status,
+    archive_folder: row.archive_folder || null,
     applicant_name: row.applicant_name,
     applicant_department: null,
     approver_name: row.approver_name || null,
@@ -56,7 +57,7 @@ const formatRequest = (row) => {
 };
 
 const requestSelect = `
-  SELECT a.id, a.officer_id, a.type, a.form_data, a.status, a.created_at,
+  SELECT a.id, a.officer_id, a.type, a.form_data, a.status, a.archive_folder, a.created_at,
     applicant.name AS applicant_name,
     approver.name AS approver_name,
     approval.comments AS notes,
@@ -274,8 +275,9 @@ exports.getRequestById = async (req, res, next) => {
     const isOwner = Number(row.officer_id) === Number(req.user.id);
     const canEdit = (isOwner || req.user.role === 'ADMIN') && row.status === 'submitted' &&
       !(row.type === 'transport' && formData.recommended_by);
-    const canDelete = (isOwner || req.user.role === 'ADMIN') &&
-      ['approved', 'rejected'].includes(row.status);
+    const isPrivilegedApprover = ['APPROVER', 'ADMIN'].includes(req.user.role);
+    const canDelete = isPrivilegedApprover ||
+      ((isOwner || req.user.role === 'RECOMMENDER') && ['approved', 'rejected'].includes(row.status));
     res.json({ request: { ...formatRequest(row), attachments, is_owner: isOwner, can_edit: canEdit, can_delete: canDelete } });
   } catch (error) {
     next(error);
@@ -459,13 +461,16 @@ exports.deleteRequest = async (req, res, next) => {
       await connection.rollback();
       return res.status(404).json({ message: 'Application not found.' });
     }
-    if (Number(row.officer_id) !== Number(req.user.id) && req.user.role !== 'ADMIN') {
+    const isPrivilegedApprover = ['APPROVER', 'ADMIN'].includes(req.user.role);
+    const isOwner = Number(row.officer_id) === Number(req.user.id);
+    const canDeleteStatus = isPrivilegedApprover || ['approved', 'rejected'].includes(row.status);
+    if (!isPrivilegedApprover && !isOwner) {
       await connection.rollback();
       return res.status(403).json({ message: 'You may only delete your own application.' });
     }
-    if (!['approved', 'rejected'].includes(row.status)) {
+    if (!canDeleteStatus) {
       await connection.rollback();
-      return res.status(409).json({ message: 'Only approved or rejected applications can be deleted.' });
+      return res.status(409).json({ message: 'Only approvers or administrators can delete applications that are not approved or rejected.' });
     }
 
     const formData = parseFormData(row.form_data);
@@ -694,9 +699,12 @@ exports.approveOrRejectRequest = async (req, res, next) => {
     await fs.mkdir(signatureDirectory, { recursive: true });
     await fs.writeFile(signatureFilePath, signatureBuffer, { flag: 'wx' });
 
+    const archiveFolder = databaseStatus === 'approved'
+      ? (rows[0].type === 'transport' ? 'transport_requests' : 'authority_to_travel_approved')
+      : null;
     await connection.query(
-      'UPDATE applications SET status = ?, form_data = ? WHERE id = ?',
-      [databaseStatus, JSON.stringify(formData), req.params.id]
+      'UPDATE applications SET status = ?, archive_folder = ?, form_data = ? WHERE id = ?',
+      [databaseStatus, archiveFolder, JSON.stringify(formData), req.params.id]
     );
     await connection.query(
       'INSERT INTO approvals (application_id, approver_id, decision, comments, approver_signature) VALUES (?, ?, ?, ?, ?)',

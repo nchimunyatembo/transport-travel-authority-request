@@ -33,7 +33,10 @@ export default function Dashboard() {
 
   // Filter requests based on tab selection & search input
   const filteredRequests = requests.filter((req) => {
-    const matchesTab = activeTab === 'ALL' || req.status === activeTab;
+    const matchesTab = activeTab === 'ALL'
+      || req.status === activeTab
+      || (activeTab === 'TRANSPORT_REQUESTS' && req.archive_folder === 'transport_requests')
+      || (activeTab === 'AUTHORITY_APPROVED' && req.archive_folder === 'authority_to_travel_approved');
     const matchesSearch =
       req.destination?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       req.purpose?.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -104,7 +107,14 @@ export default function Dashboard() {
       <div style={styles.controlsRow}>
         {/* Status Filter Tabs */}
         <div style={styles.tabsGroup}>
-          {['ALL', 'PENDING', 'APPROVED', 'REJECTED'].map((tab) => (
+          {[
+            ['ALL', 'All'],
+            ['PENDING', 'Pending'],
+            ['APPROVED', 'Approved'],
+            ['REJECTED', 'Rejected'],
+            ['TRANSPORT_REQUESTS', 'Transport Requests Folder'],
+            ['AUTHORITY_APPROVED', 'Authority to Travel Folder']
+          ].map(([tab, label]) => (
             <button
               key={tab}
               onClick={() => setActiveTab(tab)}
@@ -115,7 +125,7 @@ export default function Dashboard() {
                 fontWeight: activeTab === tab ? 'bold' : '500'
               }}
             >
-              {tab.charAt(0) + tab.slice(1).toLowerCase()}
+              {label}
             </button>
           ))}
         </div>

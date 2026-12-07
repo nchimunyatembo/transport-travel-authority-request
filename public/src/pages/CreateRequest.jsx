@@ -171,6 +171,17 @@ export default function CreateRequest({ requestToEdit = null }) {
             <input value={programDuration} readOnly required style={styles.input} />
           </div>
 
+          <div style={styles.formGroup}>
+            <label style={styles.label}>Program Fuel Support Status</label>
+            <input
+              name="fuel_support_status"
+              value={formData.fuel_support_status || ''}
+              onChange={handleChange}
+              placeholder="Enter fuel support status (e.g., Approved, Pending, Not Supported)"
+              style={styles.input}
+            />
+          </div>
+
           {requestToEdit?.attachments?.length > 0 && (
             <div style={styles.existingFiles}>
               Existing documents are retained unless you add more: {requestToEdit.attachments.map((file) => file.file_name).join(', ')}

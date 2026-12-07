@@ -16,6 +16,7 @@ CREATE TABLE IF NOT EXISTS applications (
 	type ENUM('transport', 'duty travel') NOT NULL,
 	form_data JSON NOT NULL,
 	status ENUM('draft', 'submitted', 'approved', 'rejected') NOT NULL DEFAULT 'submitted',
+	archive_folder VARCHAR(64) NULL,
 	created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
 	PRIMARY KEY (id),
 	KEY applications_officer_created (officer_id, created_at),
